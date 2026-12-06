@@ -9,6 +9,7 @@ import {
   hiring,
   portfolio,
   delivery,
+  consoleAccess,
 } from '../data/products';
 import '../styles/landing.css';
 
@@ -113,6 +114,14 @@ const structuredData = {
           <a class="text-link" href={project.link.href}>
             {project.link.label} <ArrowUpRight size={14} aria-hidden="true" />
           </a>
+          {'console' in project && (
+            <a class="text-link" href={project.console.href}>
+              <span>
+                {project.console.label} · {consoleAccess}
+              </span>
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </a>
+          )}
           <p class="fine-print evidence-boundary">{project.caveat}</p>
         </article>
       ))}
