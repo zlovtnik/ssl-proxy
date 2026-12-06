@@ -528,6 +528,21 @@ export const octopusContact = {
   link: 'Email Rafael',
 } as const;
 
+const hostedConsoles = {
+  search: { label: 'search.rclabs.uk', href: 'https://search.rclabs.uk/' },
+  migrator: {
+    label: 'migrator.rclabs.uk',
+    href: 'https://migrator.rclabs.uk/',
+  },
+} as const;
+
+export const consoleAccess = 'Sign-in required';
+
+const hostedConsoleNotice = {
+  text: 'Hosted console',
+  followup: ` · ${consoleAccess}`,
+} as const;
+
 export const home = {
   // Google rewrites and truncates titles; this is an editorial target, not a
   // ranking rule. The homepage shares one title and description with Layout.
@@ -573,6 +588,7 @@ export const home = {
       caveat:
         'Synthetic public sample. An observation does not confirm a current connection or device identity. Identity suggestions are review candidates.',
       link: { label: 'Search documentation', href: '/atheros-search/' },
+      console: hostedConsoles.search,
     },
     {
       id: 'migrator',
@@ -583,6 +599,7 @@ export const home = {
         'Ordered SQL-file validation, shortened dry-run previews, and selected catalog checks. Column definitions and nullability are outside drift comparison scope.',
       caveat: `${migratorCaveat} The sample executes no SQL.`,
       link: { label: 'Migration walkthrough', href: '/schema-migrator/' },
+      console: hostedConsoles.migrator,
     },
     {
       id: 'vpn',
@@ -806,9 +823,8 @@ export const products = [
     summary:
       'Atheros Search combines keyword and vector retrieval over configured proxy and wireless observations. In the authenticated workbench, inspect source records, ranking evidence, ingestion state, and embedding jobs. When semantic retrieval is unavailable, the service can return a labeled keyword fallback.',
     hostedConsoleNotice: {
-      text: 'The hosted console is temporarily unavailable:',
-      link: { label: 'search.rclabs.uk', href: 'https://search.rclabs.uk/' },
-      followup: '. The synthetic sample below remains available.',
+      ...hostedConsoleNotice,
+      link: hostedConsoles.search,
     },
     problem:
       'RAG builders and operators who need retrievable evidence, visible processing gaps, and source context for human review.',
@@ -956,12 +972,8 @@ export const products = [
     summary:
       'Discover ordered SQL and validate it offline. Dry-run output is shortened. Review the full source files alongside it. Catalog drift checks compare selected object definitions and table presence, but do not compare column definitions or nullability.',
     hostedConsoleNotice: {
-      text: 'The hosted console is temporarily unavailable:',
-      link: {
-        label: 'migrator.rclabs.uk',
-        href: 'https://migrator.rclabs.uk/',
-      },
-      followup: '. The synthetic sample below remains available.',
+      ...hostedConsoleNotice,
+      link: hostedConsoles.migrator,
     },
     problem:
       'Platform and database engineers reviewing SQL execution order, target drift, and evidence of previous changes.',
