@@ -68,6 +68,14 @@ patches:
 - path: ../patches/octopus-broker-recovery.yaml
 - path: ../patches/atheros-search.yaml
 - path: ../patches/atheros-sensor.yaml
+# Keep production capture paused during the storage reset.
+- target:
+    kind: DaemonSet
+    name: ssl-proxy-atheros-sensor
+  patch: |-
+    - op: add
+      path: /spec/template/spec/nodeSelector/ssl-proxy.io~1production-wireless-capture
+      value: "enabled"
 - path: ../patches/schema-migrator-images.yaml
 - path: ../patches/octopus-runtime.yaml
 - path: ../patches/keycloak-direct-postgres.yaml
