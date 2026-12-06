@@ -1096,22 +1096,32 @@ test('every route supports forced colours and reduced motion', async ({
   }
 });
 
-test('hosted console notices retain their copy and links without JavaScript', async ({
+test('hosted console links and sign-in requirements are visible without JavaScript', async ({
   browser,
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   try {
     const page = await context.newPage();
+    for (const path of ['/', '/products/']) {
+      await page.goto(`http://127.0.0.1:4323${path}`);
+      for (const host of ['search.rclabs.uk', 'migrator.rclabs.uk']) {
+        const link = page.getByRole('link', {
+          name: `${host} · Sign-in required`,
+        });
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAttribute('href', `https://${host}/`);
+      }
+    }
     for (const [path, host] of [
       ['/atheros-search/', 'search.rclabs.uk'],
       ['/schema-migrator/', 'migrator.rclabs.uk'],
     ]) {
       await page.goto(`http://127.0.0.1:4323${path}`);
       const notice = page.locator('.hero-copy p').filter({
-        hasText: 'The hosted console is temporarily unavailable:',
+        hasText: 'Hosted console',
       });
       await expect(notice).toHaveText(
-        `The hosted console is temporarily unavailable: ${host}. The synthetic sample below remains available.`,
+        `Hosted console ${host} · Sign-in required`,
       );
       await expect(notice.getByRole('link', { name: host })).toHaveAttribute(
         'href',
@@ -1121,7 +1131,7 @@ test('hosted console notices retain their copy and links without JavaScript', as
     for (const path of ['/vpn-proxy/', '/octopus/']) {
       await page.goto(`http://127.0.0.1:4323${path}`);
       await expect(
-        page.getByText('The hosted console is temporarily unavailable:', {
+        page.getByText('Hosted console', {
           exact: false,
         }),
       ).toHaveCount(0);
