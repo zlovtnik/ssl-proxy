@@ -57,6 +57,48 @@ environments. If rollback is required, revert the runtime configuration and
 digest promotion together because reverting only the digest can recreate a
 configuration/artifact mismatch.
 
+### Octopus Rust production cutover
+
+Production still runs the Scala coordinator. The
+[Rust coordinator](../services/octopus-rs/README.md) implements the production
+`broker-drain` workload profile. Keep the Scala workload and its image
+available until the native candidate passes the
+[migration gates](../advisor-plans/010-octopus-rust-file-inventory.md#prerequisite-gates).
+
+1. Capture the current coordinator digest, consumer-group offsets, schema
+   readiness and recent PostgreSQL ingestion counts. Compare the rendered
+   candidate checksum with both recorded checksums in PostgreSQL. Resolve a
+   mismatch through the schema executor before syncing the coordinator.
+   The native proxy load path relies on migrations through
+   [event-order rollups](../sql/postgres/octopus_core/01_tables/023_proxy_rollup_event_order.sql).
+   A populated upgrade requires the reviewed
+   [rewrite budget and write-drain window](proxy-rag-evidence-preparation.md#populated-table-maintenance-gate).
+   Build the Linux amd64 candidate from a committed parent and Rust source pair.
+2. Run the documented image contract, runtime smoke and Git rollback rehearsal.
+   Exercise PostgreSQL through a transaction-pooling PgBouncer with verified TLS,
+   test each active broker lane and compare lag, memory and throughput with the
+   Scala baseline. The direct-PostgreSQL smoke alone does not cover these checks.
+3. Promote the reviewed native digest through Argo CD. Keep the existing
+   Deployment and Service names, one replica, `Recreate` strategy, processor
+   profile and Kafka group IDs. Remove `JAVA_TOOL_OPTIONS` in the same change.
+4. Verify the ready pod uses the native image, PostgreSQL and enabled processors
+   report ready, groups continue committing offsets, and PostgreSQL receives
+   new evidence after the native pod's ready timestamp. If ingestion stalls or
+   readiness regresses, revert the digest and JVM configuration together through
+   Git and verify the Scala coordinator resumes from the committed offsets.
+
+Use the existing read-only PostgreSQL metrics account to verify fresh writes.
+Run this query in a read-only transaction through PgBouncer and set
+`cutover_at` in `psql` to the native pod's UTC ready timestamp. Repeat the
+query after traffic advances. A nonzero and increasing count with a newer
+`newest_row` confirms that PostgreSQL is recording fresh ingestion.
+
+```sql
+SELECT count(*) AS rows_since_cutover, max(first_seen_at) AS newest_row
+FROM octopus_core.ingestion_evidence
+WHERE first_seen_at >= :'cutover_at'::timestamptz;
+```
+
 For an Octopus schema checksum failure, compare the configured
 `POSTGRES_SCHEMA_MANIFEST_SHA256` with the canonical
 [Octopus manifest](../sql/postgres/octopus_core/manifest.yaml) and the
