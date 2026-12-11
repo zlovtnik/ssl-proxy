@@ -9,6 +9,11 @@ spec:
       initContainers:
         - name: prepare-keycloak-home
         - name: bootstrap-admin-service
+          resources:
+            requests:
+              memory: 1Gi
+            limits:
+              memory: 2Gi
           env:
             - name: KC_DB_URL_HOST
               value: null

@@ -99,6 +99,10 @@ overrides a rule for its subtree.
 - Change workload configuration, images, scaling, routing, policy and rollout
   order through reviewed Git changes. Do not add direct cluster mutation to
   scripts, Make targets, CI jobs or operator documentation.
+- When the operator directs a fix to `main`, commit and push it on `main`.
+  Do not open a pull request or create a fix branch for that request. If the
+  operator will check the fix manually, leave the Argo CD sync and rollout
+  to them.
 - Keep reusable resources in `cyber-stack/base/` and production differences in
   `cyber-stack/matrix/prod/`. Add workloads to exactly one of `bootstrap`,
   `data-plane`, or `app-stack`.

@@ -62,7 +62,7 @@ data:
           "serviceAccountsEnabled": false,
           "redirectUris": ["https://migrator.example.internal/callback"],
           "webOrigins": ["https://migrator.example.internal"],
-          "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "email"],
+          "defaultClientScopes": ["basic", "web-origins", "acr", "profile", "roles", "email"],
           "optionalClientScopes": ["address", "phone", "offline_access", "microprofile-jwt"],
           "protocolMappers": [
             {
@@ -95,7 +95,7 @@ data:
           "serviceAccountsEnabled": false,
           "redirectUris": ["https://search.example.internal/callback"],
           "webOrigins": ["https://search.example.internal"],
-          "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "email"],
+          "defaultClientScopes": ["basic", "web-origins", "acr", "profile", "roles", "email"],
           "optionalClientScopes": ["address", "phone", "offline_access", "microprofile-jwt"],
           "protocolMappers": [
             {
