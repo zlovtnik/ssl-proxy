@@ -56,7 +56,7 @@ data:
           "serviceAccountsEnabled": false,
           "redirectUris": ["https://migrator.rclabs.uk/callback"],
           "webOrigins": ["https://migrator.rclabs.uk"],
-          "defaultClientScopes": ["basic", "web-origins", "acr", "profile", "roles", "email"],
+          "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "email"],
           "optionalClientScopes": ["address", "phone", "offline_access", "microprofile-jwt"],
           "protocolMappers": [
             {
@@ -89,7 +89,7 @@ data:
           "serviceAccountsEnabled": false,
           "redirectUris": ["https://search.rclabs.uk/callback"],
           "webOrigins": ["https://search.rclabs.uk"],
-          "defaultClientScopes": ["basic", "web-origins", "acr", "profile", "roles", "email"],
+          "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "email"],
           "optionalClientScopes": ["address", "phone", "offline_access", "microprofile-jwt"],
           "protocolMappers": [
             {

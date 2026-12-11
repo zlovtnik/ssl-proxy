@@ -161,22 +161,6 @@ spec:
               "$KCADM" update "realms/$REALM" --config "$ADMIN_CONFIG" \
                 -s "loginTheme=$LOGIN_THEME" >/dev/null
 
-              stage="resolving the default subject scope"
-              # Existing realms skip import, so attach the scope that emits sub.
-              realm_scopes="$($KCADM get client-scopes --config "$ADMIN_CONFIG" -r "$REALM" \
-                --fields name,id --format csv --noquotes)"
-              basic_scope_uuid=
-              while IFS=, read -r scope_name scope_uuid; do
-                if [ "$scope_name" = basic ]; then
-                  basic_scope_uuid="$scope_uuid"
-                  break
-                fi
-              done <<< "$realm_scopes"
-              if [ -z "$basic_scope_uuid" ]; then
-                echo "Keycloak client scope basic was not found in realm $REALM" >&2
-                exit 1
-              fi
-
               stage="resolving application client"
               echo "Resolving Keycloak client $CLIENT_ID in realm $REALM..."
               # The realm is imported before Keycloak becomes ready. A missing
@@ -193,8 +177,6 @@ spec:
               echo "Configuring Keycloak client $CLIENT_ID..."
               "$KCADM" update "clients/$client_uuid" --config "$ADMIN_CONFIG" -r "$REALM" \
                 -s "redirectUris=[\"$PUBLIC_ORIGIN/callback\"]" -s "webOrigins=[\"$UI_ORIGIN\"]" >/dev/null
-              "$KCADM" update "clients/$client_uuid/default-client-scopes/$basic_scope_uuid" \
-                --config "$ADMIN_CONFIG" -r "$REALM" --no-merge >/dev/null
 
               provision_user() {
                 username="$1"
@@ -253,8 +235,6 @@ spec:
               CLIENT_ID="$SEARCH_CLIENT_ID"
               "$KCADM" update "clients/$client_uuid" --config "$ADMIN_CONFIG" -r "$REALM" \
                 -s "redirectUris=[\"$SEARCH_ORIGIN/callback\"]" -s "webOrigins=[\"$SEARCH_ORIGIN\"]" >/dev/null
-              "$KCADM" update "clients/$client_uuid/default-client-scopes/$basic_scope_uuid" \
-                --config "$ADMIN_CONFIG" -r "$REALM" --no-merge >/dev/null
               provision_user "$SEARCH_ADMIN_USERNAME" "$SEARCH_ADMIN_PASSWORD" "$ADMIN_ROLE"
               provision_user "$SEARCH_OPERATOR_USERNAME" "$SEARCH_OPERATOR_PASSWORD" "$OPERATOR_ROLE"
               provision_user "$SEARCH_VIEWER_USERNAME" "$SEARCH_VIEWER_PASSWORD" "$VIEWER_ROLE"
