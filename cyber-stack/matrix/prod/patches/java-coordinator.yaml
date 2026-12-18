@@ -4,7 +4,7 @@ metadata:
   name: ssl-proxy-java-coordinator
   namespace: ssl-proxy
 spec:
-  replicas: 1
+  replicas: 0
   # Stop the old consumer before starting its replacement; Kafka retains work.
   strategy:
     type: Recreate
