@@ -68,4 +68,3 @@ patches:
   target:
     kind: Job
     name: ssl-proxy-postgres-schema-executor
-- path: ../patches/octopus-cutover-schema-window.yaml
