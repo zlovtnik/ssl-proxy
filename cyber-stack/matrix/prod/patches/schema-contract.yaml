@@ -25,4 +25,4 @@ spec:
         - name: atheros-search
           env:
             - name: ATHSEARCH_SCHEMA_MANIFEST_SHA256
-              value: "c154e97e3702fd817389df072745e42c9c80b59651ed0ba3a"
+              value: "c154e97e3702fd817389df072745e42c9f79a8aa3f3126c9c80b59651ed0ba3a"

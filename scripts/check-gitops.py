@@ -74,7 +74,7 @@ ENVIRONMENTS = ("prod", "staging")
 # executor image/content hash, and both runtime checksums in the same promotion.
 PRODUCTION_SCHEMA_CONTRACT = {
     "octopus_core": "0b62563c4d1e2499447f04ab376f1bd2c36aa36d99d6eff838c0b68408015ac6",
-    "atheros_search": "c154e97e3702fd817389df072745e42c9c80b59651ed0ba3a",
+    "atheros_search": "c154e97e3702fd817389df072745e42c9f79a8aa3f3126c9c80b59651ed0ba3a",
     "executor_marker": "schema-migrator-001-c728bb26dce5f13ec782e924fa61d4f3fe7a981c4611fed0c7c5291d55c621df-runtime-d07ae1b8c0186528",
 }
 PRODUCTION_WORKLOAD_APPLICATIONS = tuple(
