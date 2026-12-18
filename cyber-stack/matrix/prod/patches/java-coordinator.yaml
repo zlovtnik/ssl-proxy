@@ -4,7 +4,7 @@ metadata:
   name: ssl-proxy-java-coordinator
   namespace: ssl-proxy
 spec:
-  replicas: 0
+  replicas: 1
   # Stop the old consumer before starting its replacement; Kafka retains work.
   strategy:
     type: Recreate
@@ -12,13 +12,13 @@ spec:
     metadata:
       annotations:
         # Recreate terminally failed processors after the data-plane upgrade.
-        ssl-proxy.io/atheros-search-schema-version: "004"
+        ssl-proxy.io/atheros-search-schema-version: "016"
     spec:
       containers:
         - name: java-coordinator
           env:
             - name: JAVA_TOOL_OPTIONS
-              value: "-XX:+UseZGC -XX:+ZGenerational -XX:InitialRAMPercentage=40 -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError"
+              $patch: delete
           resources:
             limits:
               cpu: "2"

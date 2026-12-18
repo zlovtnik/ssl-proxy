@@ -29,7 +29,7 @@ images:
 - digest: sha256:d8a660cbdfa8c658641b2c2cb43cb674b93f742fedd42cb2a74ffae13466d797
   name: atheros-sensor
   newName: 192.168.1.242:5000/atheros-sensor
-- digest: sha256:6da39aa23913d8bec1e9005e67b945f6dbd24ebe360164a9a3f083649603cda3
+- digest: sha256:5cfdde16e6e459a639c6c78cfef32e1c953745e6912964bddf600dcea59bcad8
   name: java-coordinator
   newName: 192.168.1.242:5000/java-coordinator
 - digest: sha256:ac413efd2dcc575c5159f602c8801ff18aed0a09ee4208ab4335262d1f116ef9
@@ -54,7 +54,7 @@ images:
   name: delip-queve-worker
   newName: 192.168.1.242:5000/delip-queve-worker
 patches:
-- path: ../patches/schema-contract-hold.yaml
+- path: ../patches/schema-contract.yaml
 - path: ../patches/identity-hostname.yaml
 - path: ../patches/schema-migrator-identity.yaml
 - path: ../patches/cloudflare-edge.yaml

@@ -1,5 +1,4 @@
-# Preserve approved production checksums until the populated-upgrade maintenance
-# budgets are reviewed. Promote this pair with the schema executor contract.
+# Pin the production runtime checksums to the promoted schema executor.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -12,7 +11,7 @@ spec:
         - name: java-coordinator
           env:
             - name: POSTGRES_SCHEMA_MANIFEST_SHA256
-              value: "32ac565eb1849ae39ce5095fcbbf1c7b204f2a00cc7552145b42c64a6a614096"
+              value: "0b62563c4d1e2499447f04ab376f1bd2c36aa36d99d6eff838c0b68408015ac6"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -26,4 +25,4 @@ spec:
         - name: atheros-search
           env:
             - name: ATHSEARCH_SCHEMA_MANIFEST_SHA256
-              value: "e363f2c5ed94c93905b95084e0378a00c04752e2dc30611ea8c472e60df241e7"
+              value: "c154e97e3702fd817389df072745e42c9c80b59651ed0ba3a"

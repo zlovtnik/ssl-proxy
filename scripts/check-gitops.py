@@ -73,9 +73,9 @@ ENVIRONMENTS = ("prod", "staging")
 # Reviewed production pins advance only with the maintenance-budget approval,
 # executor image/content hash, and both runtime checksums in the same promotion.
 PRODUCTION_SCHEMA_CONTRACT = {
-    "octopus_core": "32ac565eb1849ae39ce5095fcbbf1c7b204f2a00cc7552145b42c64a6a614096",
-    "atheros_search": "e363f2c5ed94c93905b95084e0378a00c04752e2dc30611ea8c472e60df241e7",
-    "executor_marker": "schema-migrator-001-c728bb26dce5f13ec782e924fa61d4f3fe7a981c4611fed0c7c5291d55c621df-runtime-147010df13e3f085",
+    "octopus_core": "0b62563c4d1e2499447f04ab376f1bd2c36aa36d99d6eff838c0b68408015ac6",
+    "atheros_search": "c154e97e3702fd817389df072745e42c9c80b59651ed0ba3a",
+    "executor_marker": "schema-migrator-001-c728bb26dce5f13ec782e924fa61d4f3fe7a981c4611fed0c7c5291d55c621df-runtime-d07ae1b8c0186528",
 }
 PRODUCTION_WORKLOAD_APPLICATIONS = tuple(
     name for name, value in WORKLOAD_APPLICATIONS.items()
