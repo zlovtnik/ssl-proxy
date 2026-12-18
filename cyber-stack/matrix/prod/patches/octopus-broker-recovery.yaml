@@ -9,6 +9,9 @@ spec:
       containers:
         - name: java-coordinator
           env:
+            # Keep the resume threshold above retained legacy batches.
+            - name: COORDINATOR_BACKPRESSURE_BUDGET_MULTIPLIER
+              value: "5"
             - name: WIRELESS_HEARTBEAT_CONSUMER
               value: "wireless-sensor-heartbeat-postgres-v2"
             - name: WIRELESS_AUDIT_CONSUMER
