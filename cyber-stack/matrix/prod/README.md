@@ -49,10 +49,11 @@ Before rollout completion, capture read-only evidence that Calico, Cilium, or
 kube-router is ready on every node and run an approved enforcement probe. Do not
 install or modify the CNI from this repository.
 
-The committed Octopus render uses the
-[`broker-drain` processor profile](patches/java-coordinator-broker-drain.yaml):
-seven sync processors remain selected and Kafka consumers remain enabled;
-derived projection and maintenance processors are omitted from that selection.
+The production Octopus
+[`wireless-inventory` profile](patches/java-coordinator-wireless-inventory.yaml)
+runs the sync processors, frame normalizer, and device inventory projector.
+Wireless projection runs in shadow mode so the normalizer can read retained
+companion events.
 The [broker recovery patch](patches/octopus-broker-recovery.yaml) selects v2
 consumer groups for scan, load, result, heartbeat and audit processing. This
 describes desired configuration, not evidence that backlog recovery is complete.

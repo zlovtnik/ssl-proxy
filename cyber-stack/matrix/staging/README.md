@@ -37,7 +37,7 @@ committed.
   snapshot services; it currently has no DQ resources.
 
 Staging reuses several production patches, including the base Octopus runtime
-settings, but does not include production's broker-drain or v2 consumer-group
+settings, but does not include production's wireless inventory profile or v2 consumer-group
 recovery patches. Review those shared paths before enabling the environment.
 No Image Updater configuration is committed, and the production digest-bump
 targets reject `ENV=staging`.

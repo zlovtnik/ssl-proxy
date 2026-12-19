@@ -29,7 +29,7 @@ images:
 - digest: sha256:d8a660cbdfa8c658641b2c2cb43cb674b93f742fedd42cb2a74ffae13466d797
   name: atheros-sensor
   newName: 192.168.1.242:5000/atheros-sensor
-- digest: sha256:5cfdde16e6e459a639c6c78cfef32e1c953745e6912964bddf600dcea59bcad8
+- digest: sha256:1631f8ec8a543ad2406040b4b436af7f145e69fa572e552c2a1031e0775b78bd
   name: java-coordinator
   newName: 192.168.1.242:5000/java-coordinator
 - digest: sha256:ac413efd2dcc575c5159f602c8801ff18aed0a09ee4208ab4335262d1f116ef9
@@ -64,7 +64,7 @@ patches:
     labelSelector: app.kubernetes.io/component=platform-config
 - path: ../patches/proxy.yaml
 - path: ../patches/java-coordinator.yaml
-- path: ../patches/java-coordinator-broker-drain.yaml
+- path: ../patches/java-coordinator-wireless-inventory.yaml
 - path: ../patches/octopus-broker-recovery.yaml
 - path: ../patches/atheros-search.yaml
 - path: ../patches/atheros-sensor.yaml

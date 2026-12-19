@@ -867,6 +867,11 @@ OCTOPUS_BROKER_DRAIN_PROCESSORS = {
     "sync-result-consumer",
     "sync-outbox-publisher",
 }
+OCTOPUS_WIRELESS_INVENTORY_PROFILE = "wireless-inventory"
+OCTOPUS_WIRELESS_INVENTORY_PROCESSORS = OCTOPUS_BROKER_DRAIN_PROCESSORS | {
+    "wireless-frame-normalizer",
+    "wireless-inventory-projector",
+}
 
 POSTGRES_RESET_MAINTENANCE = "ssl-proxy.io/postgres-reset-maintenance"
 
@@ -982,6 +987,16 @@ def _check_octopus_runtime(
     if processor_profile == OCTOPUS_BROKER_DRAIN_PROFILE and expected_environment == "production":
         expected_processors = OCTOPUS_BROKER_DRAIN_PROCESSORS
         expected_label = "broker-drain processor catalog"
+    elif processor_profile == OCTOPUS_WIRELESS_INVENTORY_PROFILE and expected_environment == "production":
+        expected_processors = OCTOPUS_WIRELESS_INVENTORY_PROCESSORS
+        expected_label = "wireless inventory processor catalog"
+        modes = [
+            _mapping(entry).get("value")
+            for entry in environment
+            if _mapping(entry).get("name") == "WIRELESS_PROJECTION_MODE"
+        ]
+        if modes != ["shadow"]:
+            errors.append(f"{relative}: wireless inventory profile requires WIRELESS_PROJECTION_MODE=shadow")
     else:
         expected_processors = OCTOPUS_RUNTIME_PROCESSORS
         expected_label = "complete processor catalog"

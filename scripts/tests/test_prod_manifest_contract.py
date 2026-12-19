@@ -610,6 +610,32 @@ mock_kcadm() {
 
         self.assertEqual([], check_gitops._check_octopus_runtime(rendered, "prod"))
 
+    def test_octopus_wireless_inventory_requires_both_workers_and_shadow_mode(self) -> None:
+        rendered = octopus()
+        template = rendered[0]["spec"]["template"]
+        template["metadata"] = {
+            "annotations": {
+                check_gitops.OCTOPUS_BROKER_DRAIN_PROFILE_ANNOTATION:
+                    check_gitops.OCTOPUS_WIRELESS_INVENTORY_PROFILE
+            }
+        }
+        environment = template["spec"]["containers"][0]["env"]
+        mode = {"name": "WIRELESS_PROJECTION_MODE", "value": "shadow"}
+        environment.append(mode)
+        selection = next(
+            entry for entry in environment if entry["name"] == "OCTOPUS_ENABLED_PROCESSORS"
+        )
+        processors = check_gitops.OCTOPUS_WIRELESS_INVENTORY_PROCESSORS
+        selection["value"] = ",".join(sorted(processors))
+
+        self.assertEqual([], check_gitops._check_octopus_runtime(rendered, "prod"))
+
+        mode["value"] = "projected"
+        selection["value"] = ",".join(sorted(processors - {"wireless-frame-normalizer"}))
+        errors = check_gitops._check_octopus_runtime(rendered, "prod")
+        self.assertTrue(any("WIRELESS_PROJECTION_MODE=shadow" in error for error in errors))
+        self.assertTrue(any("missing=wireless-frame-normalizer" in error for error in errors))
+
     def test_octopus_rejects_surging_singleton_rollout(self) -> None:
         for strategy in ({}, {"type": "RollingUpdate"},
                          {"type": "Recreate", "rollingUpdate": {"maxSurge": 1}}):
