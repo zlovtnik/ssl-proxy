@@ -75,17 +75,32 @@ available until the native candidate passes the
    [rewrite budget and write-drain window](proxy-rag-evidence-preparation.md#populated-table-maintenance-gate).
    Build the Linux amd64 candidate from a committed parent and Rust source pair.
 2. Run the documented image contract, runtime smoke and Git rollback rehearsal.
+   Pin the Scala rollback image and schema executor for the target schema.
+   Require Scala to commit records with and without keys and write fresh
+   evidence after switching back from Rust.
    Exercise PostgreSQL through a transaction-pooling PgBouncer with verified TLS,
    test each active broker lane and compare lag, memory and throughput with the
    Scala baseline. The direct-PostgreSQL smoke alone does not cover these checks.
-3. Promote the reviewed native digest through Argo CD. Keep the existing
-   Deployment and Service names, one replica, `Recreate` strategy, processor
-   profile and Kafka group IDs. Remove `JAVA_TOOL_OPTIONS` in the same change.
+3. Review the live Argo CD diff for unrelated app-stack changes. Promote the
+   reviewed native digest after the schema executor has recorded the checksums
+   expected by Octopus and Atheros Search. Keep the existing Deployment and
+   Service names, one replica, `Recreate` strategy, processor profile and Kafka
+   group IDs. Remove `JAVA_TOOL_OPTIONS` in the same change.
 4. Verify the ready pod uses the native image, PostgreSQL and enabled processors
    report ready, groups continue committing offsets, and PostgreSQL receives
-   new evidence after the native pod's ready timestamp. If ingestion stalls or
-   readiness regresses, revert the digest and JVM configuration together through
-   Git and verify the Scala coordinator resumes from the committed offsets.
+   new evidence after the native pod's ready timestamp. Verify Atheros Search
+   passes `/readyz` on the upgraded schema. If ingestion stalls or readiness
+   regresses, restore the rehearsed Scala digest and its JVM configuration
+   together through Git. Keep the runtime checksums aligned with the schema
+   recorded by the executor and verify Scala resumes from the committed offsets.
+
+To rehearse with the target schema and a specific Scala image, run the
+[G4 smoke script](../scripts/octopus_g4_smoke.py) with the pinned Rust digest,
+`--rollback-digest` and `--schema-executor-digest`. With the executor digest
+supplied, the smoke uses the working checkout's canonical Octopus checksum
+for both runtimes. Use `--candidate-source` to point to a clean checkout of
+the exact parent revision used to build the published Rust image when that
+revision differs from the rehearsal checkout.
 
 Use the existing read-only PostgreSQL metrics account to verify fresh writes.
 Run this query in a read-only transaction through PgBouncer and set

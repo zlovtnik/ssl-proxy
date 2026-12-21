@@ -30,7 +30,7 @@ def wait_for(description, check):
     raise RuntimeError(f"timed out waiting for {description}")
 
 
-def smoke(directory, digest, config_only):
+def smoke(directory, digest, config_only, candidate_source=ROOT, rollback_digest=None, schema_executor_digest=None):
     docs = list(yaml.load_all(render(ROOT), Loader=KustomizationLoader))
     pod = deployment(docs)["spec"]["template"]["spec"]
     (container,) = (c for c in pod["containers"] if c["name"] == SERVICE)
@@ -44,13 +44,20 @@ def smoke(directory, digest, config_only):
             raise ValueError(f"production {probe} differs from the G4 fixture")
     if container["resources"]["limits"] != {"cpu": "2", "memory": "4Gi"}:
         raise ValueError("production resource limits differ from the G4 fixture")
-    rollback = container["image"]
-    candidate = rollback.split("@")[0] + "@" + digest
+    repository, production_digest = container["image"].rsplit("@", 1)
+    rollback = f"{repository}@{rollback_digest or production_digest}"
+    candidate = f"{repository}@{digest}"
     if candidate == rollback:
         raise ValueError("expected distinct candidate and rollback images")
     schema = next(c.reference for c in load_image_contracts(ROOT, "prod")
                   if c.service == "postgres-runtime-schema")
     env = {e["name"]: e["value"] for e in container["env"] if "value" in e}
+    if schema_executor_digest:
+        schema = f"{schema.rsplit('@', 1)[0]}@{schema_executor_digest}"
+        manifest = ROOT / "sql/postgres/octopus_core/manifest.yaml"
+        checksum = yaml.safe_load(manifest.read_text())["manifest_sha256"]
+        validate_digest(f"sha256:{checksum}", label="canonical Octopus schema checksum")
+        env["POSTGRES_SCHEMA_MANIFEST_SHA256"] = checksum
     bootstrap = run("kustomize", "build", "--load-restrictor", "LoadRestrictionsNone",
                     ROOT / PROD / "bootstrap")
     maps = {d["metadata"]["name"]: d["data"] for d in yaml.load_all(bootstrap, Loader=KustomizationLoader)
@@ -164,36 +171,43 @@ volumes:
 
     topic = "sync.scan.request"
     group = env["SYNC_SCAN_CONSUMER"]
-    wire = json.dumps(dict(stream_name="custom.raw", dedupe_key=project, payload_ref="inline://json/e30",
-                           observed_at=datetime.now(timezone.utc).isoformat()))
+    rollback_event = project + "-rollback"
+    observed_at = datetime.now(timezone.utc).isoformat()
+    expected_evidence = []
+
     def committed(count):
         # rpk 24.2 group describe columns start with TOPIC PARTITION CURRENT-OFFSET.
         rows = [line.split() for line in broker("group", "describe", group).splitlines()]
         return any(row[:3] == [topic, "0", str(count)] for row in rows)
 
-    def assert_evidence(count):
-        rows = sql("SELECT record_offset, disposition FROM octopus_core.ingestion_evidence "
-                   f"WHERE topic='{topic}' AND partition_id=0 AND group_id='{group}' AND dedupe_key='{project}' "
+    def assert_evidence():
+        rows = sql("SELECT record_offset, disposition, message_key IS NULL, message_key, dedupe_key "
+                   "FROM octopus_core.ingestion_evidence "
+                   f"WHERE topic='{topic}' AND partition_id=0 AND group_id='{group}' "
+                   f"AND dedupe_key IN ('{project}', '{rollback_event}') "
                    "ORDER BY record_offset")
-        expected = ["0|processed"] + [f"{n}|duplicate" for n in range(1, count)]
-        if rows.splitlines() != expected or sql("SELECT count(*) FROM octopus_core.sync_events "
-                                                f"WHERE dedupe_key='{project}'") != "1":
-            raise ValueError(f"unexpected durable evidence after {count} records: {rows}")
+        expected_events = sorted({row.rsplit("|", 1)[1] for row in expected_evidence})
+        events = sql("SELECT dedupe_key FROM octopus_core.sync_events "
+                     f"WHERE dedupe_key IN ('{project}', '{rollback_event}') ORDER BY dedupe_key")
+        if rows.splitlines() != expected_evidence or events.splitlines() != expected_events:
+            raise ValueError(f"unexpected durable evidence or events: {rows}; {events}")
 
     for image in (rollback, candidate):
         overlay(image)
         services = json.loads(dc("config", "--format", "json"))["services"]
         coordinator = services["octopus"]
         if (coordinator["image"] != image or any(coordinator.get(k) for k in ("entrypoint", "command", "build"))
-                or any(services[s].get("ports") for s in ("postgres", "redpanda", "octopus"))):
-            raise RuntimeError("expected image defaults and isolated fixture ports")
+                or any(services[s].get("ports") for s in ("postgres", "redpanda", "octopus"))
+                or services["postgres-schema"]["image"] != schema
+                or coordinator["environment"]["POSTGRES_SCHEMA_MANIFEST_SHA256"] != env["POSTGRES_SCHEMA_MANIFEST_SHA256"]):
+            raise RuntimeError("expected pinned image and schema contracts, image defaults and isolated fixture ports")
     if config_only:
         print("Validated native and rollback Compose configurations")
         return
-    source_revisions(ROOT, NATIVE_PATH)
+    source_revisions(candidate_source, NATIVE_PATH)
     for image in (candidate, rollback):
         run("docker", "pull", "--platform", "linux/amd64", image, timeout=600)
-    check_image(candidate, ROOT, native=True)
+    check_image(candidate, candidate_source, native=True)
     try:
         for count, image in enumerate((candidate, candidate, rollback), start=1):
             overlay(image)
@@ -211,14 +225,22 @@ volumes:
                             "FROM octopus_core.schema_readiness WHERE domain='octopus_core'")
             if schema_ok != "t":
                 raise ValueError("production Octopus schema contract failed")
-            if count > 1:
-                wait_for("previous broker offset", lambda: committed(count - 1))
-                assert_evidence(count - 1)
-            broker("topic", "produce", topic, "--partition", "0", input=wire + "\n")
-            wait_for("scan group commit", lambda: committed(count))
-            assert_evidence(count)
+            if expected_evidence:
+                wait_for("previous broker offset", lambda: committed(len(expected_evidence)))
+                assert_evidence()
+            event = rollback_event if image == rollback else project
+            wire = json.dumps(dict(stream_name="custom.raw", dedupe_key=event, payload_ref="inline://json/e30",
+                                   observed_at=observed_at))
+            for key in (None, event):
+                offset = len(expected_evidence)
+                key_flag = ("--key", key) if key else ()
+                broker("topic", "produce", topic, "--partition", "0", *key_flag, input=wire + "\n")
+                disposition = "processed" if key is None and count != 2 else "duplicate"
+                expected_evidence.append(f"{offset}|{disposition}|{'t' if key is None else 'f'}|{key or ''}|{event}")
+                wait_for("scan group commit", lambda: committed(len(expected_evidence)))
+                assert_evidence()
             cid = dc("ps", "-q", "octopus")
-            print(f"{image} committed={count} " +
+            print(f"{image} committed={len(expected_evidence)} " +
                   run("docker", "stats", "--no-stream", "--format", "{{.CPUPerc}} {{.MemUsage}}", cid),
                   flush=True)
             if image == candidate:
@@ -233,6 +255,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("digest", type=validate_digest)
     parser.add_argument("--config-only", action="store_true", help="validate both Compose renders offline")
+    parser.add_argument("--candidate-source", type=Path, default=ROOT,
+                        help="clean checkout of the exact source revision used to build the Rust image")
+    parser.add_argument("--rollback-digest", type=validate_digest,
+                        help="Scala rollback image digest (defaults to the production render)")
+    parser.add_argument("--schema-executor-digest", type=validate_digest,
+                        help="executor digest for the canonical checkout schema (defaults to production executor and schema)")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="octopus-g4-runtime-") as temp:
-        smoke(Path(temp), args.digest, args.config_only)
+        smoke(Path(temp), args.digest, args.config_only, args.candidate_source,
+              args.rollback_digest, args.schema_executor_digest)
